@@ -27,7 +27,7 @@ svg.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;str
 /* inputs/botões */
 .inp{width:100%;background:#fff;border:1px solid var(--bd);border-radius:10px;padding:.6rem .8rem;color:var(--tx);font:inherit;transition:.15s}
 .inp:focus{outline:0;border-color:var(--pri);box-shadow:0 0 0 3px rgba(29,111,242,.15)}
-.btn,.btn2{border-radius:10px;padding:.6rem 1.1rem;font-weight:600;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+.btn,.btn2{border-radius:10px;padding:.6rem 1.1rem;font-weight:600;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;text-decoration:none}
 .btn{background:var(--pri);color:#fff}.btn:hover{background:var(--pri2);transform:translateY(-1px);box-shadow:0 6px 14px rgba(29,111,242,.25)}.btn:disabled{opacity:.6}
 .btn2{background:#fff;border:1px solid var(--bd);color:var(--dark)}.btn2:hover{background:var(--priS);border-color:#c6d8fb}
 .err{background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;border-radius:10px;padding:.6rem;font-size:.8rem}
@@ -228,9 +228,9 @@ table.rt{width:100%;border-collapse:collapse;font-size:.8rem}
           </ol>
           <div class="regras">
             <b>Regras que valem para todos os relatórios</b><br>
-            • Só entram veículos com situação <b>ATIVO</b>.<br>
-            • Cada relatório tem a sua regra própria (por exemplo, o de Controle só traz o grupo CONTROLE). Essa regra não muda com os filtros.<br>
-            • Os filtros são somados à regra do relatório (regra <b>E</b> empresa <b>E</b> grupo <b>E</b> unidade). Se os filtros não combinarem com a regra, o resultado fica vazio. Exemplo: relatório de Controle com o grupo de outro valor selecionado.
+- Só entram veículos com situação <b>ATIVO</b>.<br>
+- Cada relatório tem a sua regra própria (por exemplo, o de Controle só traz o grupo CONTROLE). Essa regra não muda com os filtros.<br>
+- Os filtros são somados à regra do relatório (regra <b>E</b> empresa <b>E</b> grupo <b>E</b> unidade). Se os filtros não combinarem com a regra, o resultado fica vazio. Exemplo: relatório de Controle com o grupo de outro valor selecionado.
           </div>
         </div>
 
@@ -256,6 +256,13 @@ table.rt{width:100%;border-collapse:collapse;font-size:.8rem}
   <div class="mb lg">
     <h3>Detalhes Completos do Veículo</h3>
     <div id="md-conteudo"></div>
+    
+    <!-- Botões do CRLV (aparecem aqui dentro do modal) -->
+    <div id="crlv-container-acoes" class="hidden" style="padding-top: .8rem; border-top: 1px solid var(--bd); display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <a id="btn-abrir-crlv" href="#" target="_blank" class="btn" style="flex: 1; text-decoration: none;">📄 Abrir / Ver CRLV</a>
+      <button id="btn-compartilhar-crlv" class="btn2" style="flex: 1;">🔗 Compartilhar Link</button>
+    </div>
+
     <div class="acts"><button class="btn2" onclick="fechar('modal-detalhes-veiculo')">Fechar</button></div>
   </div>
 </div>
@@ -402,8 +409,6 @@ function renderTudo() { renderDashboard(); renderVeiculos(); renderMultas(); ren
 
 /* ---------- licenciamento ---------- */
 const ANO_ATUAL = new Date().getFullYear();
-
-/* Ano do licenciamento: coluna crlv_atual (ex.: 2026). */
 const CAMPOS_LICENCIAMENTO = ['crlv_atual'];
 function anoLicenciamento(v) {
   for (const c of CAMPOS_LICENCIAMENTO) {
@@ -491,7 +496,6 @@ function renderDashboard() {
     }
   });
 
-  /* --- Licenciamento --- */
   const resumoLic = lista => {
     const lic = lista.filter(licenciado).length;
     return { total: lista.length, lic, nao: lista.length - lic };
@@ -500,7 +504,6 @@ function renderDashboard() {
 
   const sp = (txt, n, cls = '') => `<span class="${cls}">${txt}: <b>${n}</b></span>`;
   const grupo = t => `<div class="k" style="margin-top:.5rem;font-weight:600">${t}</div>`;
-  /* card padrão: título, número grande, subtítulo opcional e blocos de detalhe */
   const card = (t, v, cor, sub, detalhes) => `
   <div class="card"><div>
     <div class="k">${t}</div>
@@ -509,17 +512,14 @@ function renderDashboard() {
     ${detalhes ? `<div class="kpi-detalhes">${detalhes}</div>` : ''}
   </div></div>`;
 
-  /* Tacógrafos: vencidos em destaque, válidos logo abaixo */
   const cardTaco = card('Tacógrafos', tacoVencidos, tacoVencidos > 0 ? 'c-bad' : 'c-ok', 'vencidos',
     sp('Vencido há até 7 dias', tacoVencido7) +
     sp('Vencido de 8 a 30 dias', tacoVencido30) +
     sp('Vencido há mais de 30 dias', tacoVencidoMais30));
 
-  /* 2) Multas e FICI críticas */
   const cardMultas = card('Multas pendentes', pend.length, 'c-info', '',
     sp('FICI vencida ou a vencer em 7 dias', crit.length, crit.length ? 'bad' : ''));
 
-  /* 3) Ativos Controle + licenciamento */
   const pctLic = licControle.total ? Math.round(licControle.lic * 100 / licControle.total) : 0;
   const cardControle = card('Veículos Ativos — Controle', licControle.total, 'c-ok', '',
     grupo(`Licenciamento ${ANO_ATUAL}`) +
@@ -527,12 +527,10 @@ function renderDashboard() {
     sp('Não licenciados', licControle.nao, 'bad') +
     `<span>${pctLic}% em dia</span>`);
 
-  /* 4) Ativos geral */
   const cardGeral = card('Veículos Ativos (geral)', veiculosAtivosGeral.length, '', '', '');
 
   $('#kpis').innerHTML = cardGeral + cardControle + cardTaco + cardMultas;
 
-  /* --- Unidades com veículos ativos sem licenciamento --- */
   const porUnidade = {};
   veiculosAtivosControle.filter(v => !licenciado(v)).forEach(v => {
     const u = nomeUnidade(v);
@@ -547,455 +545,281 @@ function renderDashboard() {
     </div>
     ${unidades.length
       ? `<div class="un-list">${unidades.map(([u, n]) => `<div class="un-item"><span title="${esc(u)}">${esc(u)}</span><b>${n}</b></div>`).join('')}</div>`
-      : '<div class="c-ok" style="padding-top:.6rem;border-top:1px solid var(--bd)">Todos os veículos ativos estão licenciados.</div>'}
+      : '<div class="c-ok" style="padding-top:.6rem;border-top:1px solid var(--bd)">Todos os veículos ativos estão licenciados!</div>'}
   </div>`;
 
-  $('#tb-prazos').innerHTML = pend.slice(0, 5).map(m => tr([
-    ['Placa', esc(m.placa_snapshot), 'b'], ['Auto', esc(m.auto_infracao)], ['Órgão', esc(m.orgao_autuador)],
-    ['Prazo', fmtData(m.data_limite_fici)], ['Situação', prazoTxt(m)]
-  ])).join('') || vazio(5, 'Nenhuma multa pendente.');
-
-  /* --- Frota ativa por garagem (controle): tabela compacta --- */
-  const garagensMap = {};
+  const porGaragem = {};
   veiculosAtivosControle.forEach(v => {
-    const gNome = v.garagem_nome || v.garagem || 'Não definida';
-    const tipo = v.tipo_veiculo || 'OUTROS';
-    const sistema = String(v.sistema_operacao || '').trim() || 'NÃO DEFINIDO';
-    if (!garagensMap[gNome]) garagensMap[gNome] = { total: 0, tipos: {}, sistemas: {} };
-    garagensMap[gNome].total += 1;
-    garagensMap[gNome].tipos[tipo] = (garagensMap[gNome].tipos[tipo] || 0) + 1;
-    garagensMap[gNome].sistemas[sistema] = (garagensMap[gNome].sistemas[sistema] || 0) + 1;
+    const g = nomeUnidade(v);
+    if (!porGaragem[g]) porGaragem[g] = { total: 0, tipos: {}, sistemas: {} };
+    porGaragem[g].total++;
+    const tp = v.tipo_veiculo || 'NÃO DEFINIDO';
+    porGaragem[g].tipos[tp] = (porGaragem[g].tipos[tp] || 0) + 1;
+    const sis = v.sistema_operacao || 'NÃO DEFINIDO';
+    porGaragem[g].sistemas[sis] = (porGaragem[g].sistemas[sis] || 0) + 1;
   });
-  const gChaves = Object.keys(garagensMap).sort();
-  $('#tb-garagens').innerHTML = gChaves.map(g => tr([
-    ['Garagem', esc(g), 'b'],
-    ['Ativos', garagensMap[g].total, 'b'],
-    ['Por tipo', Object.keys(garagensMap[g].tipos).sort().map(t => `${esc(t)}: <b>${garagensMap[g].tipos[t]}</b>`).join(' · ')],
-    ['Por sistema', Object.keys(garagensMap[g].sistemas).sort().map(t => `${esc(t)}: <b>${garagensMap[g].sistemas[t]}</b>`).join(' · ')]
-  ])).join('') || vazio(4, 'Nenhum veículo encontrado com os filtros de ativo e controle.');
+
+  $('#tb-garagens').innerHTML = Object.keys(porGaragem).length
+    ? Object.keys(porGaragem).sort().map(g => {
+        const o = porGaragem[g];
+        return `<tr><td class="b">${esc(g)}</td><td>${o.total}</td><td><div class="bdg">${badges(o.tipos)}</div></td><td><div class="bdg">${badges(o.sistemas)}</div></td></tr>`;
+      }).join('')
+    : vazio(4, 'Nenhum veículo ativo no grupo Controle.');
+
+  const proximos = S.multas.filter(m => m.status_processo === 'PENDENTE' && m.data_limite_fici).slice(0, 15);
+  $('#tb-prazos').innerHTML = proximos.length
+    ? proximos.map(m => tr([
+        ['Placa', esc(m.placa), 'b'],
+        ['Auto', esc(m.auto_infracao || m.ait)],
+        ['Órgão', esc(m.orgao_autuador)],
+        ['Prazo', fmtData(m.data_limite_fici)],
+        ['Situação', prazoTxt(m)]
+      ])).join('')
+    : vazio(5, 'Nenhum prazo pendente.');
 }
 
 /* ---------- veículos ---------- */
 function popularFiltrosVeiculos() {
-  const unicos = fn => [...new Set(S.veic.map(fn).map(x => String(x ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  const opts = (ph, arr) => `<option value="">${ph}</option>` + arr.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  $('#f-unidade').innerHTML  = opts('Todas as unidades',  unicos(v => v.garagem_nome));
-  $('#f-grupo').innerHTML    = opts('Todos os grupos',     unicos(v => v.grupo_frota));
-  $('#f-situacao').innerHTML = opts('Todas as situações',  unicos(v => v.situacao));
-  $('#f-sistema').innerHTML  = opts('Todos os sistemas',   unicos(v => v.sistema_operacao));
-  $('#f-tipo').innerHTML     = opts('Todos os tipos',      unicos(v => v.tipo_veiculo));
-  $('#f-empresa').innerHTML  = opts('Todas as empresas',   unicos(v => v.empresa_nome || v.empresa));
+  const opc = (id, vals) => {
+    const el = $('#' + id);
+    const atual = el.value;
+    el.innerHTML = '<option value="">' + el.options[0].text + '</option>' + vals.map(v => `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  };
+  opc('f-unidade', [...new Set(S.veic.map(v => nomeUnidade(v)))].sort());
+  opc('f-grupo', [...new Set(S.veic.map(v => v.grupo_frota).filter(Boolean))].sort());
+  opc('f-situacao', [...new Set(S.veic.map(v => v.situacao).filter(Boolean))].sort());
+  opc('f-sistema', [...new Set(S.veic.map(v => v.sistema_operacao).filter(Boolean))].sort());
+  opc('f-tipo', [...new Set(S.veic.map(v => v.tipo_veiculo).filter(Boolean))].sort());
+  opc('f-empresa', [...new Set(S.veic.map(v => v.empresa_nome).filter(Boolean))].sort());
 }
 
-const txt = x => String(x ?? '').trim();
+['f-veic','f-unidade','f-grupo','f-situacao','f-sistema','f-tipo','f-empresa'].forEach(id => $('#id') && $('#id').addEventListener('input', renderVeiculos));
+document.querySelectorAll('#tab-veiculos select, #tab-veiculos input').forEach(el => el.addEventListener('input', renderVeiculos));
 
 function renderVeiculos() {
-  const q = $('#f-veic').value.trim().toLowerCase();
-  const unidadeSel = $('#f-unidade').value, grupoSel = $('#f-grupo').value, situacaoSel = $('#f-situacao').value,
-        sistemaSel = $('#f-sistema').value, tipoSel = $('#f-tipo').value, empresaSel = $('#f-empresa').value;
-  const MAX = 300;
+  const q = ($('#f-veic').value || '').toLowerCase();
+  const un = $('#f-unidade').value, gr = $('#f-grupo').value, sit = $('#f-situacao').value;
+  const sis = $('#f-sistema').value, tp = $('#f-tipo').value, emp = $('#f-empresa').value;
 
-  const lista = S.veic.filter(v => {
-    const empresaVal = txt(v.empresa_nome || v.empresa);
-    if (unidadeSel  && txt(v.garagem_nome)     !== unidadeSel)  return false;
-    if (grupoSel    && txt(v.grupo_frota)      !== grupoSel)    return false;
-    if (situacaoSel && txt(v.situacao)         !== situacaoSel) return false;
-    if (sistemaSel  && txt(v.sistema_operacao) !== sistemaSel)  return false;
-    if (tipoSel     && txt(v.tipo_veiculo)     !== tipoSel)     return false;
-    if (empresaSel  && empresaVal              !== empresaSel)  return false;
-    if (q && ![v.placa, v.chassi, v.renavam, empresaVal, v.garagem_nome, v.marca_nome, v.modelo_nome, v.n_ordem, v.numero_ordem].join(' ').toLowerCase().includes(q)) return false;
+  const filtrados = S.veic.filter(v => {
+    if (un && nomeUnidade(v) !== un) return false;
+    if (gr && v.grupo_frota !== gr) return false;
+    if (sit && v.situacao !== sit) return false;
+    if (sis && v.sistema_operacao !== sis) return false;
+    if (tp && v.tipo_veiculo !== tp) return false;
+    if (emp && v.empresa_nome !== emp) return false;
+    if (q) {
+      const txt = [v.n_ordem, v.placa, v.chassi, v.renavam, v.empresa_nome, v.modelo_nome, v.garagem_nome].join(' ').toLowerCase();
+      if (!txt.includes(q)) return false;
+    }
     return true;
   });
 
-  $('#cnt-veic').textContent = `${Math.min(lista.length, MAX)} de ${lista.length} veículos` + (lista.length > MAX ? ' (refine a busca)' : '');
-  $('#tb-veic').innerHTML = lista.slice(0, MAX).map(v => tr([
-    ['Nº Ordem', esc(v.n_ordem || v.numero_ordem || v.num_ordem || '—'), 'b'],
-    ['Placa', esc(v.placa || '—')],
-    ['Garagem', esc(v.garagem_nome || '—')],
-    ['Tipo', esc(v.tipo_veiculo || '—')],
-    ['Empresa', esc(v.empresa_nome || v.empresa || '—')]
-  ], `abrirDetalhesVeiculo(${v.id})`)).join('') || vazio(5, 'Nenhum veículo encontrado.');
+  $('#cnt-veic').textContent = `${filtrados.length} veículo(s) encontrado(s)`;
+  $('#tb-veic').innerHTML = filtrados.length
+    ? filtrados.map(v => tr([
+        ['Nº Ordem', esc(v.n_ordem || '—'), 'b'],
+        ['Placa', esc(v.placa || '—'), 'b'],
+        ['Garagem', esc(nomeUnidade(v))],
+        ['Tipo', esc(v.tipo_veiculo || '—')],
+        ['Empresa', esc(v.empresa_nome || '—')]
+      ], `abrirDetalhesVeiculo('${esc(v.chassi || '')}')`)).join('')
+    : vazio(5, 'Nenhum veículo encontrado com esses filtros.');
 }
-$('#f-veic').addEventListener('input', renderVeiculos);
-['f-unidade', 'f-grupo', 'f-situacao', 'f-sistema', 'f-tipo', 'f-empresa'].forEach(id => $('#' + id).addEventListener('change', renderVeiculos));
 
-function abrirDetalhesVeiculo(id) {
-  const v = S.veic.find(x => x.id === id);
+function abrirDetalhesVeiculo(chassi) {
+  const v = S.veic.find(x => x.chassi === chassi);
   if (!v) return;
-  $('#md-conteudo').innerHTML = Object.entries(v).map(([k, val]) =>
-    `<div><small>${esc(k)}</small><span style="font-weight:500">${val !== null && val !== '' ? esc(val) : '—'}</span></div>`).join('');
+
+  const labels = {
+    n_ordem: 'Nº de Ordem', n_anterior: 'Nº Anterior', placa: 'Placa', placa_anterior: 'Placa Anterior',
+    chassi: 'Chassi', renavam: 'Renavam', tipo_veiculo: 'Tipo de Veículo', ano_fabricacao: 'Ano Fabricação',
+    ano_modelo: 'Ano Modelo', situacao: 'Situação', empresa_nome: 'Empresa', cnpj: 'CNPJ Empresa',
+    carroceria_nome: 'Carroceria', cor_nome: 'Cor', modelo_nome: 'Modelo', marca_nome: 'Marca',
+    garagem_nome: 'Garagem', sub_unidade: 'Sub-unidade', capacidade: 'Capacidade', tipo_frota: 'Tipo de Frota',
+    municipio: 'Município', crv_recibo: 'CRV Recibo', crv_numero: 'CRV Número', sistema_operacao: 'Sistema de Operação',
+    grupo_frota: 'Grupo da Frota', destino_veiculo: 'Destino', veiculo_zero: 'Veículo Zero',
+    data_compa: 'Data Compra', data_compra_atual_empresa: 'Data Compra Empresa Atual', n_motor: 'Nº Motor',
+    acessibilidade_tipo: 'Acessibilidade', taco_certificado: 'Certificado Tacógrafo', taco_ngru: 'NGRU Tacógrafo',
+    taco_validade: 'Validade Tacógrafo', taco_situacao: 'Situação Tacógrafo', taco_consultado: 'Consultado Em',
+    taco_local_afericao: 'Local Aferição', crlv_atual: 'CRLV Atual', crlv_emissao: 'CRLV Emissão',
+    crlv_consultaemissao: 'CRLV Consulta Emissão', controle_tacografo: 'Controla Tacógrafo',
+    sincronizado_access_em: 'Sincronizado Em'
+  };
+
+  let html = '';
+  for (const k in labels) {
+    if (v[k] !== undefined && v[k] !== null && v[k] !== '') {
+      let val = v[k];
+      if (typeof val === 'boolean') val = val ? 'Sim' : 'Não';
+      else if (k.includes('data') || k.includes('_em') || k.includes('validade')) val = fmtData(String(val).slice(0,10));
+      html += `<div><small>${labels[k]}</small><b>${esc(val)}</b></div>`;
+    }
+  }
+  $('#md-conteudo').innerHTML = html || '<div>Nenhum dado cadastrado.</div>';
+
+  // Configurar os botões do CRLV no Modal
+  const crlvUrl = v.crlv_url;
+  const containerAcoes = $('#crlv-container-acoes');
+  const btnAbrir = $('#btn-abrir-crlv');
+
+  if (crlvUrl) {
+    btnAbrir.href = crlvUrl;
+    containerAcoes.classList.remove('hidden');
+    
+    // Configurar o botão de compartilhar
+    $('#btn-compartilhar-crlv').onclick = async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: `CRLV - Veículo ${v.placa || ''}`,
+            text: `Segue o link do CRLV do veículo ${v.placa || ''}:`,
+            url: crlvUrl,
+          });
+        } catch (err) {}
+      } else {
+        navigator.clipboard.writeText(crlvUrl);
+        toast('Link do CRLV copiado para a área de transferência!');
+      }
+    };
+  } else {
+    containerAcoes.classList.add('hidden');
+  }
+
   abrir('modal-detalhes-veiculo');
 }
 
-/* ---------- multas / FICI (consulta) ---------- */
-$('#f-status').innerHTML = '<option value="">Todos os status</option>' + STATUS_M.map(s => `<option value="${s}">${rotulo(s)}</option>`).join('');
-
+/* ---------- multas ---------- */
 function renderMultas() {
-  const q = $('#f-multa').value.trim().toLowerCase(), st = $('#f-status').value, MAX = 300;
-  const lista = S.multas.filter(m => (!st || m.status_processo === st) &&
-    (!q || [m.placa_snapshot, m.auto_infracao, m.orgao_autuador, m.condutor_nome].join(' ').toLowerCase().includes(q)));
-  $('#cnt-multa').textContent = `${Math.min(lista.length, MAX)} de ${lista.length} multas` + (lista.length > MAX ? ' (refine a busca)' : '');
-  $('#tb-multa').innerHTML = lista.slice(0, MAX).map(m => tr([
-    ['Placa', esc(m.placa_snapshot), 'b'], ['Auto', esc(m.auto_infracao)], ['Órgão', esc(m.orgao_autuador)],
-    ['Infração', fmtTs(m.data_infracao)], ['Valor', fmtMoeda(m.valor)],
-    ['Prazo FICI', `${fmtData(m.data_limite_fici)} ${m.status_processo === 'PENDENTE' ? prazoTxt(m) : ''}`],
-    ['Status', rotulo(m.status_processo)], ['Condutor', esc(m.condutor_nome || '—')]
-  ])).join('') || vazio(8, 'Nenhuma multa encontrada.');
+  const q = ($('#f-multa').value || '').toLowerCase();
+  const st = $('#f-status').value;
+  const filtradas = S.multas.filter(m => {
+    if (st && m.status_processo !== st) return false;
+    if (q) {
+      const txt = [m.placa, m.auto_infracao, m.ait, m.orgao_autuador, m.condutor_nome, m.infracao_descricao].join(' ').toLowerCase();
+      if (!txt.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const selSt = $('#f-status');
+  const atualSt = selSt.value;
+  selSt.innerHTML = '<option value="">Todos os status</option>' + STATUS_M.map(s => `<option value="${s}"${s === atualSt ? ' selected' : ''}>${rotulo(s)}</option>`).join('');
+
+  $('#cnt-multa').textContent = `${filtradas.length} multa(s) encontrada(s)`;
+  $('#tb-multa').innerHTML = filtradas.length
+    ? filtradas.map(m => tr([
+        ['Placa', esc(m.placa || '—'), 'b'],
+        ['Auto', esc(m.auto_infracao || m.ait || '—')],
+        ['Órgão', esc(m.orgao_autuador || '—')],
+        ['Infração', esc(m.infracao_descricao || '—')],
+        ['Valor', fmtMoeda(m.valor)],
+        ['Prazo FICI', fmtData(m.data_limite_fici)],
+        ['Status', `<span class="pill ${m.status_processo==='PENDENTE'?'bad':'ok'}">${esc(rotulo(m.status_processo || ''))}</span>`],
+        ['Condutor', esc(m.condutor_nome || '—')]
+      ])).join('')
+    : vazio(8, 'Nenhuma multa encontrada.');
 }
+
 $('#f-multa').addEventListener('input', renderMultas);
 $('#f-status').addEventListener('change', renderMultas);
 
 /* ---------- empresas ---------- */
 function renderEmpresas() {
-  $('#tb-emp').innerHTML = S.empresas.map(e => tr([
-    ['CNPJ', esc(fmtCnpj(e.cnpj))], ['Razão social', esc(e.razao_social), 'b'],
-    ['Município / UF', `${esc(e.municipio)}/${esc(e.uf)}`], ['CEP', fmtCep(e.cep)],
-    ['Veículos', S.veic.filter(v => v.empresa_id === e.id).length],
-    ['Situação', e.ativo ? '<span class="c-ok">Ativa</span>' : '<span class="c-mut">Inativa</span>']
-  ])).join('') || vazio(6, 'Nenhuma empresa cadastrada.');
+  $('#tb-emp').innerHTML = S.empresas.length
+    ? S.empresas.map(e => {
+        const qtd = S.veic.filter(v => v.empresa_nome === e.razao_social || v.cnpj === e.cnpj).length;
+        return tr([
+          ['CNPJ', fmtCnpj(e.cnpj), 'b'],
+          ['Razão Social', esc(e.razao_social || '—')],
+          ['Município', `${esc(e.municipio || '—')} / ${esc(e.uf || '')}`],
+          ['CEP', fmtCep(e.cep)],
+          ['Veículos', qtd],
+          ['Situação', `<span class="pill ${e.situacao==='ATIVO'?'ok':'bad'}">${esc(e.situacao || '—')}</span>`]
+        ]);
+      }).join('')
+    : vazio(6, 'Nenhuma empresa cadastrada.');
 }
 
 /* ---------- relatórios ---------- */
-/* Helpers de leitura dos campos (uma só vez, usados por todos os relatórios) */
-const empresaDe  = v => v.empresa_nome || v.empresa || '';
-const grupoDe    = v => String(v.grupo_frota || '').trim();
-const garagemDe  = v => v.garagem_nome || v.garagem || '';
-const ehAtivo    = v => String(v.situacao || '').toUpperCase() === 'ATIVO';
-const ehControle = v => grupoDe(v).toUpperCase() === 'CONTROLE';
-const normTxt = x => String(x ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase();
-const TIPOS_ONIBUS = ['ONIBUS', 'MICRO-ONIBUS', 'MICRO ONIBUS', 'MICROONIBUS'];
-const ehOnibus = v => TIPOS_ONIBUS.includes(normTxt(v.tipo_veiculo));   // ônibus e micro-ônibus
-const temControleTaco = v => v.controle_tacografo === true || String(v.controle_tacografo).toLowerCase() === 'true';
-const dataIso = str => {
-  const p = String(str || '').slice(0, 10).split('-');
-  if (p.length !== 3) return null;
-  const d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
-  return isNaN(d.getTime()) ? null : d;
-};
-const diasTacoVencido = v => {
-  const d = dataIso(v.taco_validade);
-  if (!d) return null;
-  const hoje = new Date(); hoje.setHours(0, 0, 0, 0);
-  return Math.round((hoje - d) / 86400000);   // positivo = dias de atraso
-};
-const tacoVencido = v => temControleTaco(v) && (diasTacoVencido(v) ?? -1) > 0;
-
-/* Colunas básicas de todos os relatórios, nesta sequência: [cabeçalho, função]
-   O cabeçalho do CSV é o próprio nome da coluna; para renomear, troque o 1º item. */
-const col = c => [c, v => v[c]];
-const COLS_BASE = [
-  ['n_ordem', v => v.n_ordem ?? v.numero_ordem ?? v.num_ordem],
-  col('n_anterior'),
-  ['garagem_nome', garagemDe],
-  col('placa'),
-  col('chassi'),
-  col('renavam'),
-  col('capacidade'),
-  col('tipo_veiculo'),
-  col('ano_fabricacao'),
-  col('ano_modelo'),
-  col('marca_nome'),
-  col('modelo_nome'),
-  col('carroceria_nome'),
-  col('cor_nome'),
-  col('tipo_frota'),
-  ['empresa_nome', empresaDe],
-  col('cnpj'),
-  col('municipio'),
-  col('placa_anterior'),
-  col('sub_unidade')
-];
-
-/* CATÁLOGO DE RELATÓRIOS
-   regra  = regra principal do relatório (Regra 2). O filtro ATIVO (Regra 1) e os
-            filtros do topo (Regra 3) são aplicados em veiculosDoRelatorio(), para todos.
-   extras = colunas adicionais específicas do relatório.
-   Para criar um relatório novo basta adicionar um item aqui. */
 const RELATORIOS = [
-  { id: 'ativos-geral',
-    nome: 'Relatório Geral de Ativos',
-    desc: 'Todos os veículos com situação ATIVO, de qualquer grupo da frota. Traz as colunas básicas: ordem, garagem, placa, chassi, renavam, tipo, ano, marca, modelo, empresa e demais dados do cadastro.',
-    regra: () => true, extras: [] },
-  { id: 'ativos-controle',
-    nome: 'Relatório de Ativos (Controle)',
-    desc: 'Veículos ATIVOS do grupo CONTROLE. Mesmas colunas básicas do relatório geral, só que restrito à frota de controle.',
-    regra: ehControle, extras: [] },
-  { id: 'sem-licenciamento-controle',
-    nome: 'Relatório de sem licenciamento (Controle)',
-    desc: 'Veículos ATIVOS do grupo CONTROLE que ainda não estão licenciados em ' + ANO_ATUAL + ' (coluna CRLV atual vazia ou com ano anterior). É a lista que está por trás do card "sem licenciamento por unidade" do dashboard. Além das colunas básicas, traz o CRLV atual.',
-    regra: v => ehControle(v) && !licenciado(v),
-    extras: [col('crlv_atual')] },
-  { id: 'tacografos-vencidos',
-    nome: 'Relatório de Tacógrafos Vencidos',
-    desc: 'Veículos ATIVOS com controle de tacógrafo habilitado cuja validade já passou. Além das colunas básicas, traz a validade, o certificado e há quantos dias o tacógrafo está vencido.',
-    regra: tacoVencido,
-    extras: [
-      ['taco_validade',    v => fmtData(String(v.taco_validade || '').slice(0, 10))],
-      ['dias_vencido',     v => diasTacoVencido(v)],
-      ['taco_certificado', v => v.taco_certificado]
-    ] },
-  { id: 'frota-ano-ordem',
-    nome: 'Frota por Ano Fab/Mod com Nº Ordem (Controle)',
-    desc: 'Planilha Excel (.xlsx) com uma aba para cada sistema de operação. Só ônibus e micro-ônibus ATIVOS do grupo CONTROLE. Em cada aba as linhas são os anos (fabricação / modelo) e as colunas são as unidades, divididas por marca. Dentro de cada marca ficam os números de ordem dos veículos, com a quantidade no topo e o total da unidade no ano ao lado. Os números de ordem de cada ano ficam agrupados, para abrir e fechar com o botão +/− do Excel.',
-    regra: v => ehControle(v) && ehOnibus(v), extras: [],
-    gerar: (lista, arquivo) => gerarPlanilhaAnoOrdem(lista, arquivo), formato: 'xlsx' }
+  { id: 'geral', nome: 'Frota Geral (Todos os veículos)', desc: 'Lista todos os veículos cadastrados na base, sem restrição de status ou grupo.', regra: v => true },
+  { id: 'controle', nome: 'Frota de Controle', desc: 'Filtra apenas os veículos pertencentes ao grupo de frota "CONTROLE".', regra: v => String(v.grupo_frota || '').trim().toUpperCase() === 'CONTROLE' },
+  { id: 'tacografo', nome: 'Veículos com Tacógrafo', desc: 'Filtra veículos que possuem controle de tacógrafo ativo.', regra: v => v.controle_tacografo === true || String(v.controle_tacografo).toLowerCase() === 'true' }
 ];
-
-/* Consulta única: ATIVO (regra 1) + regra do relatório (regra 2) + filtros do topo (regra 3) */
-function veiculosDoRelatorio(rel) {
-  const f = { empresa: $('#r-empresa').value, grupo: $('#r-grupo').value, unidade: $('#r-unidade').value };
-  return S.veic.filter(v =>
-    ehAtivo(v) &&
-    rel.regra(v) &&
-    (!f.empresa || empresaDe(v) === f.empresa) &&
-    (!f.grupo   || grupoDe(v)   === f.grupo)   &&
-    (!f.unidade || garagemDe(v) === f.unidade));
-}
 
 function popularFiltrosRelatorios() {
-  const ativos = S.veic.filter(ehAtivo);
-  const unicos = fn => [...new Set(ativos.map(fn).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  const opts = (ph, arr) => `<option value="">${ph}</option>` + arr.map(x => `<option value="${esc(x)}">${esc(x)}</option>`).join('');
-  $('#r-empresa').innerHTML = opts('Todas as empresas', unicos(empresaDe));
-  $('#r-grupo').innerHTML   = opts('Todos os grupos',   unicos(grupoDe));
-  $('#r-unidade').innerHTML = opts('Todas as unidades', unicos(garagemDe));
+  const opc = (id, vals) => {
+    const el = $('#' + id);
+    const atual = el.value;
+    el.innerHTML = '<option value="">' + el.options[0].text + '</option>' + vals.map(v => `<option value="${esc(v)}"${v === atual ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  };
+  opc('r-empresa', [...new Set(S.veic.map(v => v.empresa_nome).filter(Boolean))].sort());
+  opc('r-grupo', [...new Set(S.veic.map(v => v.grupo_frota).filter(Boolean))].sort());
+  opc('r-unidade', [...new Set(S.veic.map(v => nomeUnidade(v)))].sort());
 }
-
-const ICONE_DL = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
 
 function renderRelatorios() {
+  const emp = $('#r-empresa').value, gr = $('#r-grupo').value, un = $('#r-unidade').value;
   $('#tb-rel').innerHTML = RELATORIOS.map(r => {
-    const n = veiculosDoRelatorio(r).length;
-    return tr([
-      ['', `<button class="btn-dl" title="Baixar ${r.formato === 'xlsx' ? 'Excel (.xlsx)' : 'CSV'}" aria-label="Baixar ${esc(r.nome)}" onclick="baixarRelatorio('${r.id}')">${ICONE_DL}</button>`, 'dl'],
-      ['Relatório', esc(r.nome), 'b'],
-      ['Descrição', `${esc(r.desc)}<small>Prévia com os filtros atuais: <b>${n}</b> veículo${n === 1 ? '' : 's'}</small>`, 'desc']
-    ]);
+    const filtrados = S.veic.filter(v => {
+      if (String(v.situacao || '').toUpperCase() !== 'ATIVO') return false;
+      if (!r.regra(v)) return false;
+      if (emp && v.empresa_nome !== emp) return false;
+      if (gr && v.grupo_frota !== gr) return false;
+      if (un && nomeUnidade(v) !== un) return false;
+      return true;
+    });
+    return `<tr>
+      <td class="dl"><button class="btn-dl" onclick="baixarRelatorio('${r.id}')"><i data-i="download"></i></button></td>
+      <td class="b">${esc(r.nome)}</td>
+      <td class="desc">${esc(r.desc)}<small><b>${filtrados.length}</b> veículo(s) com os filtros atuais</small></td>
+    </tr>`;
   }).join('');
+  document.querySelectorAll('#tb-rel i[data-i]').forEach(i => i.outerHTML = `<svg class="ic" viewBox="0 0 24 24"><path d="${ICONS[i.dataset.i]}"/></svg>`);
 }
-['r-empresa', 'r-grupo', 'r-unidade'].forEach(id => $('#' + id).addEventListener('change', renderRelatorios));
-$('#r-limpar').addEventListener('click', () => {
-  ['r-empresa', 'r-grupo', 'r-unidade'].forEach(id => $('#' + id).value = '');
-  renderRelatorios();
-});
 
-async function baixarRelatorio(id) {
-  const rel = RELATORIOS.find(r => r.id === id);
-  if (!rel) return;
-  const lista = veiculosDoRelatorio(rel);
-  if (!lista.length) return toast('Nenhum veículo encontrado com a regra do relatório e os filtros selecionados.', true);
-  const plural = lista.length === 1 ? '' : 's';
-  if (rel.gerar) {                       // relatórios com formato próprio (Excel)
-    try {
-      await rel.gerar(lista, `${rel.id}_${hojeArq()}.xlsx`);
-      toast(`${rel.nome}: ${lista.length} veículo${plural} no relatório.`);
-    } catch (e) {
-      toast('Erro ao gerar o relatório: ' + e.message, true);
-    }
+['r-empresa','r-grupo','r-unidade'].forEach(id => $('#id') && $('#id').addEventListener('change', renderRelatorios));
+document.querySelectorAll('#tab-relatorios select').forEach(el => el.addEventListener('change', renderRelatorios));
+$('#r-limpar').onclick = () => {
+  ['r-empresa','r-grupo','r-unidade'].forEach(id => $('#id').value = '');
+  renderRelatorios();
+};
+
+function baixarRelatorio(id) {
+  const r = RELATORIOS.find(x => x.id === id);
+  if (!r) return;
+  const emp = $('#r-empresa').value, gr = $('#r-grupo').value, un = $('#r-unidade').value;
+  const filtrados = S.veic.filter(v => {
+    if (String(v.situacao || '').toUpperCase() !== 'ATIVO') return false;
+    if (!r.regra(v)) return false;
+    if (emp && v.empresa_nome !== emp) return false;
+    if (gr && v.grupo_frota !== gr) return false;
+    if (un && nomeUnidade(v) !== un) return false;
+    return true;
+  });
+
+  if (!filtrados.length) {
+    toast('Nenhum dado encontrado para gerar o relatório.', true);
     return;
   }
-  const cols = COLS_BASE.concat(rel.extras);
-  exportarCSV(`${rel.id}_${hojeArq()}.csv`, cols.map(c => c[0]), lista.map(v => cols.map(c => c[1](v))));
-  toast(`${rel.nome}: ${lista.length} veículo${plural} exportado${plural}.`);
-}
 
-const hojeArq = () => new Date().toLocaleDateString('sv-SE');
-const celCsv = x => {
-  const t = String(x ?? '');
-  return /[;"\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
-};
-function exportarCSV(nomeArquivo, cabecalho, linhas) {
-  const csv = '\uFEFF' + [cabecalho, ...linhas].map(l => l.map(celCsv).join(';')).join('\r\n');
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-  const link = document.createElement('a');
-  link.href = url; link.download = nomeArquivo;
-  document.body.appendChild(link); link.click(); document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
+  const cabec = ['Nº Ordem', 'Placa', 'Chassi', 'Renavam', 'Garagem', 'Tipo', 'Empresa', 'Grupo'];
+  const linhas = filtrados.map(v => [
+    v.n_ordem || '', v.placa || '', v.chassi || '', v.renavam || '',
+    nomeUnidade(v), v.tipo_veiculo || '', v.empresa_nome || '', v.grupo_frota || ''
+  ]);
 
-/* ---------- Planilha Excel: Frota por Ano Fab/Mod com Nº Ordem ---------- */
-/* Unidades listadas aqui saem primeiro, nessa ordem; as demais seguem em ordem alfabética.
-   Os nomes precisam ser iguais ao garagem_nome. Ajuste à vontade. */
-const ORDEM_UNIDADES = ['ANA LUCIA', 'JUSTINOPOLIS', 'MARIA GORETTI - URBANO', 'VENEZA', 'JUSTINOPOLIS - URBANO', 'SARZEDO'];
-const cmpTxt = (a, b) => String(a).localeCompare(String(b), 'pt-BR', { numeric: true });
-
-function baixarBlob(blob, nome) {
+  let csv = [cabec.join(';'), ...linhas.map(l => l.map(c => `"${String(c).replace(/"/g, '""')}"`).join(';'))].join('\r\n');
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url; link.download = nome;
-  document.body.appendChild(link); link.click(); document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-async function gerarPlanilhaAnoOrdem(lista, nomeArquivo) {
-  if (!window.ExcelJS) throw new Error('a biblioteca do Excel não carregou. Verifique a conexão e recarregue a página.');
-  const wb = new ExcelJS.Workbook();
-  const porSistema = {};
-  lista.forEach(v => { const k = txt(v.sistema_operacao) || 'SEM SISTEMA'; (porSistema[k] = porSistema[k] || []).push(v); });
-  const usados = new Set();
-  Object.keys(porSistema).sort(cmpTxt).forEach(sis => {
-    const base = (sis.replace(/[\\\/*?:\[\]]/g, '-').slice(0, 28) || 'Planilha');
-    let nome = base, i = 2;
-    while (usados.has(nome.toLowerCase())) nome = base + '-' + (i++);
-    usados.add(nome.toLowerCase());
-    montarAbaAnoOrdem(wb.addWorksheet(nome), sis, porSistema[sis]);
-  });
-  const buf = await wb.xlsx.writeBuffer();
-  baixarBlob(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), nomeArquivo);
-}
-
-/* Uma aba = um sistema de operação.
-   Linhas: anos fab/mod. Colunas: unidades > marcas (cada marca ocupa 4 colunas de números) + TOTAL da unidade.
-   Os números de ordem de cada ano ficam em linhas agrupadas (botão +/− nativo do Excel). */
-/* Se o Excel acusar erro ao abrir o arquivo, mude para false: a planilha sai sem o agrupamento. */
-const AGRUPAR_ANOS = true;
-const COR = {                      // paleta da planilha (ARGB) — troque aqui para mudar as cores
-  cab:      'FFD9E2F3',   // cabeçalhos (ANO, QTD, marcas, TOTAL) e coluna do ano
-  unidade:  'FF1F3864',   // nome da unidade (letra branca)
-  contagem: 'FFEDEDED',   // linha de quantidade por marca
-  total:    'FFDDEBF7',   // coluna TOTAL de cada unidade
-  rodape:   'FFBDD7EE',   // linha de totais no fim
-  faixa:    'FFF7F9FC',   // fundo alternado nos números de ordem (um ano sim, outro não)
-  zero:     'FF9CA3AF'    // quantidade zero em cinza, para destacar quem tem veículos
-};
-
-function montarAbaAnoOrdem(ws, sistema, veics) {
-  const POR_LINHA = 4;
-  const preencher = argb => ({ type: 'pattern', pattern: 'solid', fgColor: { argb } });
-  const F = { name: 'Arial', size: 9 };
-  const L = { style: 'thin', color: { argb: 'FF000000' } };
-  const BORDA_TODA = { top: L, bottom: L, left: L, right: L };
-
-  /* ---- agrupa: ano > unidade > marca > [nº de ordem] ---- */
-  const anos = new Map(), unidades = new Map();
-  veics.forEach(v => {
-    const un = txt(garagemDe(v)) || 'SEM UNIDADE';
-    const mk = txt(v.marca_nome).toUpperCase() || 'SEM MARCA';
-    const f = Number(v.ano_fabricacao) || 0, m = Number(v.ano_modelo) || 0;
-    const rot = `${f || '—'} / ${m || '—'}`;
-    if (!anos.has(rot)) anos.set(rot, { rot, ord: (f || 9999) * 10000 + (m || 9999), dados: {} });
-    const d = anos.get(rot).dados;
-    if (!d[un]) d[un] = {};
-    if (!d[un][mk]) d[un][mk] = [];
-    d[un][mk].push(String(v.n_ordem ?? v.numero_ordem ?? v.num_ordem ?? '').trim());
-    if (!unidades.has(un)) unidades.set(un, new Map());
-    unidades.get(un).set(mk, (unidades.get(un).get(mk) || 0) + 1);
-  });
-  const posU = u => { const i = ORDEM_UNIDADES.indexOf(u); return i < 0 ? 999 : i; };
-  const listaUn = [...unidades.keys()].sort((a, b) => posU(a) - posU(b) || cmpTxt(a, b));
-  const marcasDe = u => [...unidades.get(u).entries()].sort((a, b) => b[1] - a[1] || cmpTxt(a[0], b[0])).map(e => e[0]);
-  const listaAnos = [...anos.values()].sort((a, b) => a.ord - b.ord);
-  const multi = listaUn.length > 1;
-
-  /* ---- posição das colunas ---- */
-  const COL_ANO = 2, COL_QTD = multi ? 3 : null;
-  let cur = multi ? 4 : 3;
-  const layout = listaUn.map((un, idx) => {
-    const marcas = marcasDe(un).map(mk => { const c = cur; cur += POR_LINHA; return { mk, c }; });
-    const total = cur++;
-    const info = { un, marcas, total, c1: marcas[0].c };
-    if (idx < listaUn.length - 1) { ws.getColumn(cur).width = 2; cur++; }   // coluna de respiro entre unidades
-    return info;
-  });
-  ws.getColumn(1).width = 2;
-  ws.getColumn(COL_ANO).width = 12;
-  if (COL_QTD) ws.getColumn(COL_QTD).width = 6;
-  layout.forEach(u => { u.marcas.forEach(m => { for (let k = 0; k < POR_LINHA; k++) ws.getColumn(m.c + k).width = 6.5; }); ws.getColumn(u.total).width = 8; });
-
-  /* ---- helper: célula (mesclada) com cor e borda ---- */
-  const bloco = (r1, c1, r2, c2, valor, o = {}) => {
-    const cell = ws.getCell(r1, c1);
-    cell.value = valor;
-    cell.font = { name: 'Arial', size: 9, bold: true, color: { argb: o.cor || 'FF000000' } };
-    cell.alignment = { horizontal: o.h || 'center', vertical: o.v || 'middle' };
-    cell.fill = preencher(o.fill || COR.cab);
-    cell.border = BORDA_TODA;
-    if (r1 !== r2 || c1 !== c2) ws.mergeCells(r1, c1, r2, c2);   // as células mescladas herdam o estilo da principal
-  };
-  const corQtd = n => n ? 'FF000000' : COR.zero;
-
-  /* ---- título e cabeçalho ---- */
-  const t = ws.getCell(2, COL_ANO);
-  t.value = `${sistema} — Por Ano Fab/Mod com Nº Ordem`;
-  t.font = { name: 'Arial', size: 11, bold: true };
-  const sub = ws.getCell(3, COL_ANO);
-  sub.value = `Ônibus e micro-ônibus ATIVOS do grupo CONTROLE · gerado em ${new Date().toLocaleDateString('pt-BR')}`;
-  sub.font = { name: 'Arial', size: 8, italic: true, color: { argb: 'FF64748B' } };
-
-  bloco(4, COL_ANO, 4, COL_ANO, 'ANO');
-  bloco(5, COL_ANO, 5, COL_ANO, 'FAB / MOD');
-  if (COL_QTD) { bloco(4, COL_QTD, 4, COL_QTD, ''); bloco(5, COL_QTD, 5, COL_QTD, 'QTD'); }
-  layout.forEach(u => {
-    bloco(4, u.c1, 4, u.total, u.un, { fill: COR.unidade, cor: 'FFFFFFFF' });
-    u.marcas.forEach(m => bloco(5, m.c, 5, m.c + POR_LINHA - 1, m.mk));
-    bloco(5, u.total, 5, u.total, 'TOTAL');
-  });
-
-  /* ---- linhas por ano ---- */
-  let r = 6;
-  const totMarca = {}, totUn = {};
-  let totalGeral = 0;
-  listaAnos.forEach((a, ai) => {
-    let linhas = 1, qtdAno = 0;
-    layout.forEach(u => u.marcas.forEach(m => {
-      const n = (a.dados[u.un] && a.dados[u.un][m.mk] || []).length;
-      linhas = Math.max(linhas, Math.ceil(n / POR_LINHA));
-    }));
-    const h = 1 + linhas;                                  // 1 linha de quantidade + linhas de números
-    layout.forEach(u => {
-      let totalU = 0;
-      u.marcas.forEach(m => {
-        const arr = ((a.dados[u.un] && a.dados[u.un][m.mk]) || []).slice().sort(cmpTxt);
-        totalU += arr.length;
-        totMarca[u.un + '|' + m.mk] = (totMarca[u.un + '|' + m.mk] || 0) + arr.length;
-        bloco(r, m.c, r, m.c + POR_LINHA - 1, arr.length, { fill: COR.contagem, cor: corQtd(arr.length) });
-        for (let rr = r + 1; rr < r + h; rr++) for (let k = 0; k < POR_LINHA; k++) {
-          const idx = (rr - r - 1) * POR_LINHA + k;
-          const cell = ws.getCell(rr, m.c + k);
-          if (idx < arr.length) cell.value = arr[idx];     // texto: preserva zeros à esquerda (ex.: 01300)
-          cell.font = F;
-          cell.alignment = { horizontal: 'left', vertical: 'middle' };
-          if (ai % 2) cell.fill = preencher(COR.faixa);
-          const b = {};
-          if (k === 0) b.left = L;
-          if (k === POR_LINHA - 1) b.right = L;
-          if (rr === r + h - 1) b.bottom = L;
-          cell.border = b;
-        }
-      });
-      bloco(r, u.total, r + h - 1, u.total, totalU, { fill: COR.total, cor: corQtd(totalU) });
-      totUn[u.un] = (totUn[u.un] || 0) + totalU;
-      qtdAno += totalU;
-    });
-    bloco(r, COL_ANO, r + h - 1, COL_ANO, a.rot, { h: 'left', v: 'top' });
-    if (COL_QTD) bloco(r, COL_QTD, r + h - 1, COL_QTD, qtdAno, { v: 'top', cor: corQtd(qtdAno) });
-
-    if (AGRUPAR_ANOS) {                       // linhas de números = nível 1, sob a linha de quantidades
-      for (let rr = r + 1; rr < r + h; rr++) ws.getRow(rr).outlineLevel = 1;
-    }
-    totalGeral += qtdAno;
-    r += h;
-  });
-
-  /* ---- linha de totais ---- */
-  const ROD = { fill: COR.rodape };
-  bloco(r, COL_ANO, r, COL_ANO, 'TOTAL', ROD);
-  if (COL_QTD) bloco(r, COL_QTD, r, COL_QTD, totalGeral, ROD);
-  layout.forEach(u => {
-    u.marcas.forEach(m => bloco(r, m.c, r, m.c + POR_LINHA - 1, totMarca[u.un + '|' + m.mk] || 0, ROD));
-    bloco(r, u.total, r, u.total, totUn[u.un] || 0, ROD);
-  });
-
-  ws.views = [{ state: 'frozen', xSplit: multi ? 3 : 2, ySplit: 5, showGridLines: false }];
-  if (AGRUPAR_ANOS) {
-    /* botão +/− na linha de quantidades (acima do grupo). Nesta versão a impressão
-       "ajustar em 1 página" não é gravada, para não misturar duas configurações da aba. */
-    ws.properties.outlineProperties = { summaryBelow: false, summaryRight: false };
-    ws.properties.outlineLevelRow = 1;
-    ws.pageSetup = { orientation: 'landscape' };
-  } else {
-    ws.pageSetup = { orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 };
-  }
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `relatorio_${id}_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  toast('Relatório baixado com sucesso!');
 }
 </script>
 </body>
