@@ -664,22 +664,48 @@ function abrirDetalhesVeiculo(chassi) {
   const btnAbrir = $('#btn-abrir-crlv');
 
   if (crlvUrl) {
+    // Adiciona o atributo download para forçar o download direto ao clicar
     btnAbrir.href = crlvUrl;
+    btnAbrir.setAttribute('download', `CRLV_${v.placa || 'Veiculo'}.pdf`);
     containerAcoes.classList.remove('hidden');
     
-    // Configurar o botão de compartilhar
+    // Configurar o botão de compartilhar (tentando enviar o arquivo real)
     $('#btn-compartilhar-crlv').onclick = async () => {
-      if (navigator.share) {
-        try {
+      toast('Preparando arquivo para compartilhar...');
+      try {
+        // Baixa o PDF do Supabase para a memória do navegador
+        const response = await fetch(crlvUrl);
+        const blob = await response.blob();
+        const file = new File([blob], `CRLV_${v.placa || 'Veiculo'}.pdf`, { type: 'application/pdf' });
+
+        // Verifica se o celular suporta compartilhar arquivos
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: `CRLV - Veículo ${v.placa || ''}`,
+            text: `Segue o CRLV do veículo ${v.placa || ''}:`,
+            files: [file],
+          });
+        } else if (navigator.share) {
+          // Fallback se suportar apenas link
           await navigator.share({
             title: `CRLV - Veículo ${v.placa || ''}`,
             text: `Segue o link do CRLV do veículo ${v.placa || ''}:`,
             url: crlvUrl,
           });
-        } catch (err) {}
-      } else {
-        navigator.clipboard.writeText(crlvUrl);
-        toast('Link do CRLV copiado para a área de transferência!');
+        } else {
+          // Fallback para PC (copia o link)
+          navigator.clipboard.writeText(crlvUrl);
+          toast('Link do CRLV copiado para a área de transferência!');
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          if (navigator.share) {
+            await navigator.share({ title: 'CRLV', url: crlvUrl }).catch(() => {});
+          } else {
+            navigator.clipboard.writeText(crlvUrl);
+            toast('Link copiado para a área de transferência!');
+          }
+        }
       }
     };
   } else {
